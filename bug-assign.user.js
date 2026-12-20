@@ -673,6 +673,59 @@
         };
     }
 
+    // Parse a metadata.xml document into an object holding its
+    // maintainers, upstream CCs and straight-to-stable restrictions.
+    // Returns null if the document is not usable.
+    function parseMetadata(doc)
+    {
+        var pkgmetadata = doc.firstElementChild;
+        if (pkgmetadata.tagName != 'pkgmetadata')
+            return null;
+
+        var results = [];
+        var upstreamCCs = [];
+        var straightToStable = [];
+        for (var i = 0; i < pkgmetadata.children.length; ++i) {
+            var child = pkgmetadata.children[i];
+            if (child.tagName == 'maintainer')
+                results.push(parseMaintainer(child));
+            else if (child.tagName == 'upstream')
+            {
+                for (var j = 0; j < child.children.length; ++j)
+                {
+                    var um = child.children[j];
+                    if (um.tagName != 'maintainer' ||
+                            um.getAttribute('cc-on-bugs') != 'yes')
+                        continue;
+                    var umdata = parseMaintainer(um);
+                    // GLEP 68 requires <email/>, but this
+                    // is remote data: skip invalid entries
+                    if (umdata.email === null)
+                        continue;
+                    umdata.upstream = true;
+                    upstreamCCs.push(umdata);
+                }
+            }
+            else if (child.tagName == 'straight-to-stable')
+                straightToStable.push(child.getAttribute('restrict') || '');
+        }
+        return {
+            'maintainers': results,
+            'upstream': upstreamCCs,
+            'straightToStable': straightToStable
+        };
+    }
+
+    // Make the parsed metadata of pkg available to updateMaintainerTable()
+    function storeMetadata(pkg, data)
+    {
+        if (data === null)
+            return;
+        maintainers[pkg] = data.maintainers;
+        upstreamMaintainers[pkg] = data.upstream;
+        straightToStablePkgs[pkg] = data.straightToStable;
+    }
+
     // Issue an xmlHttpRequest for maintainers of package pkg
     // Triggers updateMaintainerTable() when all requests are finished
     function fetchMaintainersForPackage(pkg)
@@ -682,41 +735,7 @@
             if (xmlhttp.readyState == 4)
             {
                 if (xmlhttp.status == 200)
-                {
-                    var pkgmetadata = xmlhttp.responseXML.firstElementChild;
-                    if (pkgmetadata.tagName == 'pkgmetadata') {
-                        var results = [];
-                        var upstreamCCs = [];
-                        var straightToStable = [];
-                        for (var i = 0; i < pkgmetadata.children.length; ++i) {
-                            var child = pkgmetadata.children[i];
-                            if (child.tagName == 'maintainer')
-                                results.push(parseMaintainer(child));
-                            else if (child.tagName == 'upstream')
-                            {
-                                for (var j = 0; j < child.children.length; ++j)
-                                {
-                                    var um = child.children[j];
-                                    if (um.tagName != 'maintainer' ||
-                                            um.getAttribute('cc-on-bugs') != 'yes')
-                                        continue;
-                                    var umdata = parseMaintainer(um);
-                                    // GLEP 68 requires <email/>, but this
-                                    // is remote data: skip invalid entries
-                                    if (umdata.email === null)
-                                        continue;
-                                    umdata.upstream = true;
-                                    upstreamCCs.push(umdata);
-                                }
-                            }
-                            else if (child.tagName == 'straight-to-stable')
-                                straightToStable.push(child.getAttribute('restrict') || '');
-                        }
-                        maintainers[pkg] = results;
-                        upstreamMaintainers[pkg] = upstreamCCs;
-                        straightToStablePkgs[pkg] = straightToStable;
-                    }
-                }
+                    storeMetadata(pkg, parseMetadata(xmlhttp.responseXML));
                 else if (xmlhttp.status == 404)
                 {
                 }
