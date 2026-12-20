@@ -760,8 +760,14 @@
         var topbox = document.getElementById('bug-assign-table');
         packageList = getPackageNames();
 
-        // mark as being refreshed
-        topbox.innerHTML = '<div>Update in progress...</div>' + topbox.innerHTML;
+        // show a status row; the old rows stay usable until the redraw
+        if (!topbox.querySelector('.bug-assign-status'))
+        {
+            var statusCell = topbox.insertRow(0).insertCell();
+            statusCell.className = 'bug-assign-status';
+            statusCell.colSpan = 3;
+            statusCell.textContent = 'Update in progress...';
+        }
         maintainers = {};
         upstreamMaintainers = {};
         straightToStablePkgs = {};
