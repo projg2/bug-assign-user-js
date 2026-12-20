@@ -678,9 +678,9 @@
     // Returns null if the document is not usable.
     function parseMetadata(doc)
     {
-        var pkgmetadata = doc.firstElementChild;
-        if (pkgmetadata.tagName != 'pkgmetadata')
+        if (doc === null || doc.documentElement.tagName != 'pkgmetadata')
             return null;
+        var pkgmetadata = doc.documentElement;
 
         var results = [];
         var upstreamCCs = [];
@@ -732,17 +732,16 @@
     {
         var xmlhttp = new XMLHttpRequest();
         xmlhttp.onreadystatechange = function() {
-            if (xmlhttp.readyState == 4)
+            if (xmlhttp.readyState != 4)
+                return;
+            try
             {
                 if (xmlhttp.status == 200)
                     storeMetadata(pkg, parseMetadata(xmlhttp.responseXML));
-                else if (xmlhttp.status == 404)
-                {
-                }
-                else
-                {
-                    // TODO: error handling
-                }
+                // TODO: report 404 and other errors
+            }
+            finally
+            {
                 if (--reqInProgress === 0)
                     updateMaintainerTable();
             }
