@@ -27,6 +27,9 @@
     var straightToStablePkgs = {};
     // number of requests in progress
     var reqInProgress = 0;
+    // bumped by every refresh, so that responses to older refreshes can
+    // be ignored
+    var generation = 0;
 
     // create the outer box used to contain bug assignment data
     function createBox()
@@ -730,9 +733,10 @@
     // Triggers updateMaintainerTable() when all requests are finished
     function fetchMaintainersForPackage(pkg)
     {
+        var gen = generation;
         var xmlhttp = new XMLHttpRequest();
         xmlhttp.onreadystatechange = function() {
-            if (xmlhttp.readyState != 4)
+            if (xmlhttp.readyState != 4 || gen != generation)
                 return;
             try
             {
@@ -768,6 +772,8 @@
             statusCell.colSpan = 3;
             statusCell.textContent = 'Update in progress...';
         }
+        ++generation;
+        reqInProgress = 0;
         maintainers = {};
         upstreamMaintainers = {};
         straightToStablePkgs = {};
