@@ -328,15 +328,15 @@
                 var small = document.createElement('small');
                 small.style = 'padding-left: .5em';
                 var a = document.createElement('a');
-                a.href = 'https://bugs.gentoo.org/custom_userhistory.cgi?matchstr=' + mdata.email;
+                a.href = 'https://bugs.gentoo.org/custom_userhistory.cgi?matchstr=' + encodeURIComponent(mdata.email);
                 a.textContent = '[h]';
                 small.appendChild(a);
                 a = document.createElement('a');
-                a.href = 'https://bugs.gentoo.org/buglist.cgi?quicksearch=ALL%20assignee%3A' + mdata.email;
+                a.href = 'https://bugs.gentoo.org/buglist.cgi?quicksearch=ALL%20assignee%3A' + encodeURIComponent(mdata.email);
                 a.textContent = '[a]';
                 small.appendChild(a);
                 a = document.createElement('a');
-                a.href = 'https://bugs.gentoo.org/buglist.cgi?quicksearch=ALL%20cc%3A' + mdata.email;
+                a.href = 'https://bugs.gentoo.org/buglist.cgi?quicksearch=ALL%20cc%3A' + encodeURIComponent(mdata.email);
                 a.textContent = '[cc]';
                 small.appendChild(a);
                 td.appendChild(small);
