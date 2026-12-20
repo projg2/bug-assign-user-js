@@ -27,9 +27,12 @@
     var straightToStablePkgs = {};
     // number of requests in progress
     var reqInProgress = 0;
-    // bumped by every refresh, so that responses to older refreshes can
-    // be ignored
+    // bumped by every refresh; responses to older refreshes are cached
+    // but not shown
     var generation = 0;
+    // object where keys are packages and values are the parsed
+    // metadata.xml contents, or null if it is missing or unusable
+    var metadataCache = {};
 
     // create the outer box used to contain bug assignment data
     function createBox()
@@ -722,32 +725,46 @@
     // Make the parsed metadata of pkg available to updateMaintainerTable()
     function storeMetadata(pkg, data)
     {
-        if (data === null)
+        if (!data)
             return;
         maintainers[pkg] = data.maintainers;
         upstreamMaintainers[pkg] = data.upstream;
         straightToStablePkgs[pkg] = data.straightToStable;
     }
 
-    // Issue an xmlHttpRequest for maintainers of package pkg
+    // Issue an xmlHttpRequest for maintainers of package pkg, unless
+    // they are already cached.
     // Triggers updateMaintainerTable() when all requests are finished
     function fetchMaintainersForPackage(pkg)
     {
+        if (pkg in metadataCache)
+        {
+            storeMetadata(pkg, metadataCache[pkg]);
+            return;
+        }
+
         var gen = generation;
         var xmlhttp = new XMLHttpRequest();
         xmlhttp.onreadystatechange = function() {
-            if (xmlhttp.readyState != 4 || gen != generation)
+            if (xmlhttp.readyState != 4)
                 return;
             try
             {
+                // cache definite answers, but retry other errors
                 if (xmlhttp.status == 200)
-                    storeMetadata(pkg, parseMetadata(xmlhttp.responseXML));
+                    metadataCache[pkg] = parseMetadata(xmlhttp.responseXML);
+                else if (xmlhttp.status == 404)
+                    metadataCache[pkg] = null;
                 // TODO: report 404 and other errors
             }
             finally
             {
-                if (--reqInProgress === 0)
-                    updateMaintainerTable();
+                if (gen == generation)
+                {
+                    storeMetadata(pkg, metadataCache[pkg]);
+                    if (--reqInProgress === 0)
+                        updateMaintainerTable();
+                }
             }
         };
         ++reqInProgress;
@@ -783,8 +800,8 @@
         // add the entry for special addresses
         addSpecialAddresses();
 
-        // _special makes it 1
-        if (packageList.length <= 1)
+        // nothing to wait for if no packages or all of them were cached
+        if (reqInProgress === 0)
             updateMaintainerTable();
     }
 
