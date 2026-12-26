@@ -659,8 +659,13 @@
     // Returns null if the document is not usable.
     function parseMetadata(doc)
     {
-        if (doc === null || doc.documentElement.tagName != 'pkgmetadata')
+        // DOMParser reports errors with a <parsererror> element, which
+        // some browsers put inside the partially parsed document
+        if (doc.querySelector('parsererror') !== null ||
+            doc.documentElement.tagName != 'pkgmetadata')
+        {
             return null;
+        }
         const pkgmetadata = doc.documentElement;
 
         const results = [];
@@ -714,10 +719,9 @@
     //const repoURL = 'https://gitweb.gentoo.org/repo/gentoo.git/plain/';
     const repoURL = 'https://raw.githubusercontent.com/gentoo/gentoo/master/';
 
-    // Issue an xmlHttpRequest for maintainers of package pkg, unless
-    // they are already cached.
+    // Fetch the maintainers of package pkg, unless they are already cached.
     // Triggers updateMaintainerTable() when all requests are finished
-    function fetchMaintainersForPackage(pkg)
+    async function fetchMaintainersForPackage(pkg)
     {
         if (pkg in metadataCache)
         {
@@ -726,33 +730,34 @@
         }
 
         const gen = generation;
-        const xmlhttp = new XMLHttpRequest();
-        xmlhttp.onreadystatechange = function() {
-            if (xmlhttp.readyState != 4)
-                return;
-            try
-            {
-                // cache definite answers, but retry other errors
-                if (xmlhttp.status == 200)
-                    metadataCache[pkg] = parseMetadata(xmlhttp.responseXML);
-                else if (xmlhttp.status == 404)
-                    metadataCache[pkg] = null;
-                // TODO: report 404 and other errors
-            }
-            finally
-            {
-                if (gen == generation)
-                {
-                    storeMetadata(pkg, metadataCache[pkg]);
-                    if (--reqInProgress === 0)
-                        updateMaintainerTable();
-                }
-            }
-        };
         ++reqInProgress;
-        xmlhttp.overrideMimeType("application/xml");
-        xmlhttp.open('GET', repoURL + pkg + '/metadata.xml', true);
-        xmlhttp.send();
+        try
+        {
+            const response = await fetch(repoURL + pkg + '/metadata.xml');
+            // cache definite answers, but retry other errors
+            if (response.ok)
+            {
+                const text = await response.text();
+                const doc = new DOMParser().parseFromString(text, 'application/xml');
+                metadataCache[pkg] = parseMetadata(doc);
+            }
+            else if (response.status == 404)
+                metadataCache[pkg] = null;
+            // TODO: report 404 and other errors
+        }
+        catch (e)
+        {
+            console.error('bug-assign: failed to load metadata for ' + pkg, e);
+        }
+        finally
+        {
+            if (gen == generation)
+            {
+                storeMetadata(pkg, metadataCache[pkg]);
+                if (--reqInProgress === 0)
+                    updateMaintainerTable();
+            }
+        }
     }
 
     // trigger asynchronous maintainer list update
