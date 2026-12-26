@@ -410,10 +410,8 @@
     // @state: true or false
     function setMaintainerCheckBox(email, which, state)
     {
-        for (const i in maintElems[email][which])
-        {
-            maintElems[email][which][i].checked = state;
-        }
+        for (const input of maintElems[email][which])
+            input.checked = state;
     }
 
     // Set all maintainer 'a' or 'cc' checkboxes to a specific state,
@@ -628,16 +626,9 @@
         // update maintainer states
         for (const m in maintElems)
         {
-            let foundInCC = false;
-            for (let i = 0; i < completeCCList.length; ++i)
-            {
-                if (completeCCList[i] == m)
-                    foundInCC = true;
-            }
-
             // fun fact: here we can actually check box 'a' and 'cc'
             setMaintainerCheckBox(m, 'a', assignee == m);
-            setMaintainerCheckBox(m, 'cc', foundInCC);
+            setMaintainerCheckBox(m, 'cc', completeCCList.includes(m));
         }
     }
 
@@ -781,8 +772,8 @@
         upstreamMaintainers = {};
         straightToStablePkgs = {};
 
-        for (const i in packageList)
-            fetchMaintainersForPackage(packageList[i]);
+        for (const pkg of packageList)
+            fetchMaintainersForPackage(pkg);
         // add the entry for special addresses
         addSpecialAddresses();
 
