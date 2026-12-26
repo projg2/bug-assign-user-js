@@ -70,6 +70,20 @@
         }
     }
 
+    // the input for adding CCs: 'newcc' on the bug edit form,
+    // 'cc' on the bug entry form
+    function getNewCCInput()
+    {
+        return document.getElementById('newcc') || document.getElementById('cc');
+    }
+
+    // Split the value of a CC field the way Bugzilla does: on commas and
+    // semicolons, trimming each entry
+    function parseCCList(value)
+    {
+        return value.trim().split(/\s*[,;]\s*/);
+    }
+
     // call fn 2 s after the user stops typing in input, or immediately
     // when its value is committed
     function refreshOnEdit(input, fn)
@@ -90,17 +104,12 @@
     {
         refreshOnEdit(document.getElementById('short_desc'), updatePackages);
         refreshOnEdit(document.getElementById('assigned_to'), syncMaintainerStatesToBug);
+        refreshOnEdit(getNewCCInput(), syncMaintainerStatesToBug);
 
         // assignee reset
         var assignReset = document.getElementById('set_default_assignee');
         if (assignReset !== null)
             assignReset.addEventListener('change', syncMaintainerStatesToBug);
-
-        // 'add cc' edits
-        var newCCInput = document.getElementById('newcc');
-        if (newCCInput === null)
-            newCCInput = document.getElementById('cc');
-        refreshOnEdit(newCCInput, syncMaintainerStatesToBug);
 
         // cc removal list
         var removeCCBox = document.getElementById('removecc');
@@ -458,11 +467,8 @@
             }
         }
 
-        var newCCInput = document.getElementById('newcc');
-        if (newCCInput === null)
-            newCCInput = document.getElementById('cc');
-        // Bugzilla splits this field on commas and semicolons and trims each entry
-        var newCC = newCCInput.value.trim().split(/\s*[,;]\s*/);
+        var newCCInput = getNewCCInput();
+        var newCC = parseCCList(newCCInput.value);
         // first, clean up the list from any occurrences of email and empty items
         newCC = newCC.filter(function (val) { return val && val != email; });
         // then, add just one if requested and not in CC already
@@ -608,11 +614,8 @@
             assignee = assignInput.value.trim();
 
         // get all CC-es into completeCCList
-        var newCCInput = document.getElementById('newcc');
-        if (newCCInput === null)
-            newCCInput = document.getElementById('cc');
-        // Bugzilla splits this field on commas and semicolons and trims each entry
-        var completeCCList = newCCInput.value.trim().split(/\s*[,;]\s*/);
+        var newCCInput = getNewCCInput();
+        var completeCCList = parseCCList(newCCInput.value);
         var unCCBox = document.getElementById('removecc');
         if (unCCBox !== null)
         {
