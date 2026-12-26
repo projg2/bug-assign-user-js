@@ -13,7 +13,7 @@
 
     // current package list
     var packageList = [];
-    // object where keys are packages and values are maintainer lists from json
+    // object where keys are packages and values are maintainer lists from metadata.xml
     var maintainers = {};
     // object where keys are maintainer emails and values are objects with maint boxes
     var maintElems = {};
@@ -161,7 +161,6 @@
     }
 
     // find package names in summary and return them as array
-    // TODO: support brace expansion
     function getPackageNames()
     {
         var summ = performBraceExpansion(document.getElementById('short_desc').value);
