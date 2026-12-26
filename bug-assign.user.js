@@ -701,8 +701,10 @@
                 {
                     var um = child.children[j];
                     if (um.tagName != 'maintainer' ||
-                            um.getAttribute('cc-on-bugs') != 'yes')
+                        um.getAttribute('cc-on-bugs') != 'yes')
+                    {
                         continue;
+                    }
                     var umdata = parseMaintainer(um);
                     // GLEP 68 requires <email/>, but this
                     // is remote data: skip invalid entries
