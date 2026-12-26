@@ -70,34 +70,26 @@
         }
     }
 
+    // call fn 2 s after the user stops typing in input, or immediately
+    // when its value is committed
+    function refreshOnEdit(input, fn)
+    {
+        var timeout = null;
+        input.addEventListener('keyup', function() {
+            window.clearTimeout(timeout);
+            timeout = window.setTimeout(fn, 2000);
+        });
+        input.addEventListener('change', function() {
+            window.clearTimeout(timeout);
+            fn();
+        });
+    }
+
     // add triggers for auto-updates where appropriate
     function addTriggers()
     {
-        // summary edits
-        var summaryInput = document.getElementById('short_desc');
-        summaryInput.addEventListener('keyup', function(ev) {
-            if ('bugARefreshTimeout' in ev.target)
-                window.clearTimeout(ev.target.bugARefreshTimeout);
-            ev.target.bugARefreshTimeout = window.setTimeout(updatePackages, 2000);
-        });
-        summaryInput.addEventListener('change', function(ev) {
-            if ('bugARefreshTimeout' in ev.target)
-                window.clearTimeout(ev.target.bugARefreshTimeout);
-            updatePackages();
-        });
-
-        // assignee edits
-        var assignInput = document.getElementById('assigned_to');
-        assignInput.addEventListener('keyup', function(ev) {
-            if ('bugARefreshTimeout' in ev.target)
-                window.clearTimeout(ev.target.bugARefreshTimeout);
-            ev.target.bugARefreshTimeout = window.setTimeout(syncMaintainerStatesToBug, 2000);
-        });
-        assignInput.addEventListener('change', function(ev) {
-            if ('bugARefreshTimeout' in ev.target)
-                window.clearTimeout(ev.target.bugARefreshTimeout);
-            syncMaintainerStatesToBug();
-        });
+        refreshOnEdit(document.getElementById('short_desc'), updatePackages);
+        refreshOnEdit(document.getElementById('assigned_to'), syncMaintainerStatesToBug);
 
         // assignee reset
         var assignReset = document.getElementById('set_default_assignee');
@@ -108,16 +100,7 @@
         var newCCInput = document.getElementById('newcc');
         if (newCCInput === null)
             newCCInput = document.getElementById('cc');
-        newCCInput.addEventListener('keyup', function(ev) {
-            if ('bugARefreshTimeout' in ev.target)
-                window.clearTimeout(ev.target.bugARefreshTimeout);
-            ev.target.bugARefreshTimeout = window.setTimeout(syncMaintainerStatesToBug, 2000);
-        });
-        newCCInput.addEventListener('change', function(ev) {
-            if ('bugARefreshTimeout' in ev.target)
-                window.clearTimeout(ev.target.bugARefreshTimeout);
-            syncMaintainerStatesToBug();
-        });
+        refreshOnEdit(newCCInput, syncMaintainerStatesToBug);
 
         // cc removal list
         var removeCCBox = document.getElementById('removecc');
