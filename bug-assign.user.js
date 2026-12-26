@@ -709,6 +709,11 @@
         straightToStablePkgs[pkg] = data.straightToStable;
     }
 
+    // base URL of the ::gentoo repository files
+    // TODO: Gentoo gitweb is hitting CORS restrictions
+    //const repoURL = 'https://gitweb.gentoo.org/repo/gentoo.git/plain/';
+    const repoURL = 'https://raw.githubusercontent.com/gentoo/gentoo/master/';
+
     // Issue an xmlHttpRequest for maintainers of package pkg, unless
     // they are already cached.
     // Triggers updateMaintainerTable() when all requests are finished
@@ -746,9 +751,7 @@
         };
         ++reqInProgress;
         xmlhttp.overrideMimeType("application/xml");
-        // TODO: Gentoo gitweb is hitting CORS restrictions
-        //xmlhttp.open('GET', 'https://gitweb.gentoo.org/repo/gentoo.git/plain/' + pkg + '/metadata.xml', true);
-        xmlhttp.open('GET', 'https://raw.githubusercontent.com/gentoo/gentoo/master/' + pkg + '/metadata.xml', true);
+        xmlhttp.open('GET', repoURL + pkg + '/metadata.xml', true);
         xmlhttp.send();
     }
 
