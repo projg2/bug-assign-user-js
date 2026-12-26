@@ -842,6 +842,14 @@
         ];
     }
 
+    // @match covers all of bugs.gentoo.org, including pages without a bug
+    // form and bugs viewed while logged out
+    if (document.getElementById('short_desc') === null ||
+        document.getElementById('assigned_to') === null)
+    {
+        return;
+    }
+
     createBox();
     addTriggers();
     updatePackages();
