@@ -58,7 +58,7 @@
             left.colSpan = 1;
 
             var th = document.createElement('th');
-            th.class = 'field_label';
+            th.className = 'field_label';
             th.textContent = 'Maintainers:';
             left.parentNode.appendChild(th);
 
