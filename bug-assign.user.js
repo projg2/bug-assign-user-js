@@ -12,36 +12,36 @@
     'use strict';
 
     // current package list
-    var packageList = [];
+    let packageList = [];
     // object where keys are packages and values are maintainer lists from metadata.xml
-    var maintainers = {};
+    let maintainers = {};
     // object where keys are maintainer emails and values are objects with maint boxes
-    var maintElems = {};
+    let maintElems = {};
     // object where keys are packages and values are maintainer groups
-    var maintGroups = {};
+    let maintGroups = {};
     // object where keys are packages and values are upstream maintainers
     // with cc-on-bugs="yes" (GLEP 67/68)
-    var upstreamMaintainers = {};
+    let upstreamMaintainers = {};
     // object where keys are packages and values are lists of
     // <straight-to-stable/> restrictions ('' for the whole package)
-    var straightToStablePkgs = {};
+    let straightToStablePkgs = {};
     // number of requests in progress
-    var reqInProgress = 0;
+    let reqInProgress = 0;
     // bumped by every refresh; responses to older refreshes are cached
     // but not shown
-    var generation = 0;
+    let generation = 0;
     // object where keys are packages and values are the parsed
     // metadata.xml contents, or null if it is missing or unusable
-    var metadataCache = {};
+    const metadataCache = {};
 
     // create the outer box used to contain bug assignment data
     function createBox()
     {
-        var top = document.querySelector('#bz_show_bug_column_2 tbody');
+        const top = document.querySelector('#bz_show_bug_column_2 tbody');
         if (top !== null)
         {
             // bug edit form
-            var tr = document.createElement('tr');
+            const tr = document.createElement('tr');
             tr.innerHTML += ('<th class="field_label">Maintainers:</th><td>' +
                              '<form action="#"><table id="bug-assign-table">' +
                              '</table></form></td>');
@@ -50,19 +50,19 @@
         else
         {
             // bug file form
-            var over = document.querySelector('#field_container_bug_status + td + td');
-            var newRowSpan = over.rowSpan - 1;
+            const over = document.querySelector('#field_container_bug_status + td + td');
+            const newRowSpan = over.rowSpan - 1;
             over.rowSpan = 1;
 
-            var left = document.querySelector('#field_label_assigned_to + td');
+            const left = document.querySelector('#field_label_assigned_to + td');
             left.colSpan = 1;
 
-            var th = document.createElement('th');
+            const th = document.createElement('th');
             th.className = 'field_label';
             th.textContent = 'Maintainers:';
             left.parentNode.appendChild(th);
 
-            var td = document.createElement('td');
+            const td = document.createElement('td');
             td.rowSpan = newRowSpan;
             td.innerHTML = ('<form action="#"><table id="bug-assign-table">' +
                             '</table></form>');
@@ -88,7 +88,7 @@
     // when its value is committed
     function refreshOnEdit(input, fn)
     {
-        var timeout = null;
+        let timeout = null;
         input.addEventListener('keyup', function() {
             window.clearTimeout(timeout);
             timeout = window.setTimeout(fn, 2000);
@@ -107,16 +107,16 @@
         refreshOnEdit(getNewCCInput(), syncMaintainerStatesToBug);
 
         // assignee reset
-        var assignReset = document.getElementById('set_default_assignee');
+        const assignReset = document.getElementById('set_default_assignee');
         if (assignReset !== null)
             assignReset.addEventListener('change', syncMaintainerStatesToBug);
 
         // cc removal list
-        var removeCCBox = document.getElementById('removecc');
+        const removeCCBox = document.getElementById('removecc');
         if (removeCCBox !== null)
         {
             removeCCBox.addEventListener('change', syncMaintainerStatesToBug);
-            var removeCCSelect = document.getElementById('cc');
+            const removeCCSelect = document.getElementById('cc');
             removeCCSelect.addEventListener('change', syncMaintainerStatesToBug);
         }
     }
@@ -124,21 +124,21 @@
     // perform brace expansion
     function performBraceExpansion(s)
     {
-        var words = s.split(/[\s]/);
-        var braceExpansion = true;
+        let words = s.split(/[\s]/);
+        let braceExpansion = true;
 
         while (braceExpansion)
         {
-            var expanded = [];
+            const expanded = [];
             braceExpansion = false;
 
-            for (var i = 0; i < words.length; ++i)
+            for (let i = 0; i < words.length; ++i)
             {
-                var m = words[i].match(/^(.*){([^}]*,[^}]*)}(.*)$/);
+                const m = words[i].match(/^(.*){([^}]*,[^}]*)}(.*)$/);
                 if (m)
                 {
-                    var spl = m[2].split(',');
-                    for (var j = 0; j < spl.length; ++j)
+                    const spl = m[2].split(',');
+                    for (let j = 0; j < spl.length; ++j)
                         expanded.push(m[1] + spl[j] + m[3]);
                     braceExpansion = true;
                 }
@@ -155,19 +155,19 @@
     // find package names in summary and return them as array
     function getPackageNames()
     {
-        var summ = performBraceExpansion(document.getElementById('short_desc').value);
-        var words = summ.split(/[\s,;\[\]:]/);
-        var pnames = [];
-        for (var i = 0; i < words.length; ++i)
+        const summ = performBraceExpansion(document.getElementById('short_desc').value);
+        const words = summ.split(/[\s,;\[\]:]/);
+        const pnames = [];
+        for (let i = 0; i < words.length; ++i)
         {
             // strip leading and trailing symbols
-            var cpv = words[i].replace(/^\W*/, '').replace(/[^\w+]*$/, '');
+            const cpv = words[i].replace(/^\W*/, '').replace(/[^\w+]*$/, '');
 
             // category/package(-version)?
             if (cpv.match(/^\w[\w+.-]*\/\w[\w+-]*(-\d+(\.\d+)*[a-z]?((_alpha|_beta|_pre|_rc|_p)\d*)*(-r\d+)?)?$/))
             {
                 // strip the version if any
-                var cp = cpv.replace(/-\d+(\.\d+)*[a-z]?((_alpha|_beta|_pre|_rc|_p)\d*)*(-r\d+)?$/, '');
+                const cp = cpv.replace(/-\d+(\.\d+)*[a-z]?((_alpha|_beta|_pre|_rc|_p)\d*)*(-r\d+)?$/, '');
                 if (!pnames.includes(cp))
                 {
                     pnames.push(cp);
@@ -181,10 +181,10 @@
     // fill in the maintainer table using data from 'maintainers' object
     function updateMaintainerTable()
     {
-        var topbox = document.getElementById('bug-assign-table');
+        const topbox = document.getElementById('bug-assign-table');
         topbox.innerHTML = '';
 
-        var a, tr, td, input;
+        let a, tr, td, input;
 
         // header row
         tr = document.createElement('tr');
@@ -205,9 +205,9 @@
         maintGroups = {};
 
         // use the original package list to preserve order
-        for (var i = 0; i < packageList.length; ++i)
+        for (let i = 0; i < packageList.length; ++i)
         {
-            var pkg = packageList[i];
+            const pkg = packageList[i];
             if (!(pkg in maintainers))
                 continue;
 
@@ -221,10 +221,10 @@
                 a.textContent = pkg;
                 td.appendChild(a);
 
-                var sts = straightToStablePkgs[pkg];
+                const sts = straightToStablePkgs[pkg];
                 if (sts.length > 0)
                 {
-                    var stsLabel = document.createElement('small');
+                    const stsLabel = document.createElement('small');
                     stsLabel.style = 'padding-left: .5em; font-weight: normal';
                     stsLabel.textContent = '[straight-to-stable]';
                     stsLabel.title = sts.map(function (r) {
@@ -238,7 +238,7 @@
 
             td = document.createElement('td');
             td.style = 'text-align: center; border-top: 1px dashed black';
-            var groupA = document.createElement('input');
+            const groupA = document.createElement('input');
             groupA.type = 'checkbox';
             if (pkg == '_special')
                 groupA.style = 'display: none';
@@ -250,7 +250,7 @@
 
             td = document.createElement('td');
             td.style = 'text-align: center; border-top: 1px dashed black';
-            var groupCC = document.createElement('input');
+            const groupCC = document.createElement('input');
             if (pkg == '_special')
                 groupCC.style = 'display: none';
             groupCC.type = 'checkbox';
@@ -277,20 +277,20 @@
 
             // GLEP 67: upstream maintainers with cc-on-bugs="yes" are
             // CC-ed after all Gentoo maintainers, never assigned
-            var pkgMaints = maintainers[pkg].slice();
-            var upstreams = upstreamMaintainers[pkg] || [];
-            for (var u = 0; u < upstreams.length; ++u)
+            const pkgMaints = maintainers[pkg].slice();
+            const upstreams = upstreamMaintainers[pkg] || [];
+            for (let u = 0; u < upstreams.length; ++u)
             {
-                var dup = pkgMaints.some(function (x) {
+                const dup = pkgMaints.some(function (x) {
                     return x.email == upstreams[u].email;
                 });
                 if (!dup)
                     pkgMaints.push(upstreams[u]);
             }
 
-            for (var m = 0; m < pkgMaints.length; ++m)
+            for (let m = 0; m < pkgMaints.length; ++m)
             {
-                var mdata = pkgMaints[m];
+                const mdata = pkgMaints[m];
                 tr = document.createElement('tr');
                 topbox.appendChild(tr);
 
@@ -302,30 +302,30 @@
                     };
                 }
 
-                var full_name = '';
+                let full_name = '';
                 if (mdata.name != null)
                     full_name = mdata.name + ' ';
                 full_name += '<' + mdata.email + '>';
 
                 td = document.createElement('td');
-                var maintText = document.createElement('span');
+                const maintText = document.createElement('span');
                 maintText.style = 'padding-left: 1em;';
                 maintText.textContent = mdata.email;
                 maintText.title = full_name;
                 td.appendChild(maintText);
 
-                var roleText = maintainerRoleText(mdata);
+                const roleText = maintainerRoleText(mdata);
                 if (roleText !== null)
                 {
-                    var role = document.createElement('small');
+                    const role = document.createElement('small');
                     role.style = 'padding-left: .5em; font-style: italic';
                     role.textContent = '(' + roleText + ')';
                     td.appendChild(role);
                 }
 
-                var small = document.createElement('small');
+                const small = document.createElement('small');
                 small.style = 'padding-left: .5em';
-                var a = document.createElement('a');
+                a = document.createElement('a');
                 a.href = 'https://bugs.gentoo.org/custom_userhistory.cgi?matchstr=' + encodeURIComponent(mdata.email);
                 a.textContent = '[h]';
                 small.appendChild(a);
@@ -410,7 +410,7 @@
     // @state: true or false
     function setMaintainerCheckBox(email, which, state)
     {
-        for (var i in maintElems[email][which])
+        for (const i in maintElems[email][which])
         {
             maintElems[email][which][i].checked = state;
         }
@@ -432,7 +432,7 @@
     // but CC them if they were assignees before
     function clearAllOtherAssignees(exclude)
     {
-        for (var m in maintElems)
+        for (const m in maintElems)
         {
             if (m == exclude)
                 continue;
@@ -449,12 +449,12 @@
     // Alter the CC list on the bug to include/exclude specified email
     function alterCCList(email, state)
     {
-        var unCCBox = document.getElementById('removecc');
-        var foundInCC = false;
+        const unCCBox = document.getElementById('removecc');
+        let foundInCC = false;
         if (unCCBox !== null)
         {
-            var unCCList = document.querySelectorAll('#cc option');
-            for (var i = 0; i < unCCList.length; ++i)
+            const unCCList = document.querySelectorAll('#cc option');
+            for (let i = 0; i < unCCList.length; ++i)
             {
                 if (unCCList[i].value == email)
                 {
@@ -467,8 +467,8 @@
             }
         }
 
-        var newCCInput = getNewCCInput();
-        var newCC = parseCCList(newCCInput.value);
+        const newCCInput = getNewCCInput();
+        let newCC = parseCCList(newCCInput.value);
         // first, clean up the list from any occurrences of email and empty items
         newCC = newCC.filter(function (val) { return val && val != email; });
         // then, add just one if requested and not in CC already
@@ -480,13 +480,13 @@
     // Set new assignee for the bug
     function alterAssignee(value)
     {
-        var assignInput = document.getElementById('assigned_to');
+        const assignInput = document.getElementById('assigned_to');
         assignInput.value = value;
         // expand the edit
-        var editButton = document.getElementById('bz_assignee_edit_action');
+        const editButton = document.getElementById('bz_assignee_edit_action');
         if (editButton !== null)
             editButton.click();
-        var resetAssign = document.getElementById('set_default_assignee');
+        const resetAssign = document.getElementById('set_default_assignee');
         if (resetAssign !== null)
             resetAssign.checked = false;
     }
@@ -532,13 +532,13 @@
     function groupAssignExplicitChange(ev)
     {
         // store checked state as it will be cleaned
-        var groupChecked = ev.target.checked;
+        const groupChecked = ev.target.checked;
 
         // mark all maintainers appropriately
-        for (var i = 0; i < ev.target.maintainers.length; ++i)
+        for (let i = 0; i < ev.target.maintainers.length; ++i)
         {
-            var m = maintElems[ev.target.maintainers[i]];
-            var mty = null;
+            const m = maintElems[ev.target.maintainers[i]];
+            let mty = null;
             if (groupChecked)
                 // entry 0 is a Gentoo maintainer or maintainer-needed@;
                 // upstream CCs come last
@@ -564,7 +564,7 @@
         if (groupChecked)
         {
             // restore the checkbox and clean 'a' from other groups
-            for (var pkg in maintGroups)
+            for (const pkg in maintGroups)
             {
                 if (pkg == ev.target.pkg)
                     maintGroups[pkg].a.checked = true;
@@ -581,13 +581,13 @@
     function groupCCExplicitChange(ev)
     {
         // store checked state as it will be cleaned
-        var groupChecked = ev.target.checked;
+        const groupChecked = ev.target.checked;
 
         // mark all maintainers appropriately
-        for (var i = 0; i < ev.target.maintainers.length; ++i)
+        for (let i = 0; i < ev.target.maintainers.length; ++i)
         {
-            var m = maintElems[ev.target.maintainers[i]];
-            var mty = m.a[0].checked ? 'a' : 'cc';
+            const m = maintElems[ev.target.maintainers[i]];
+            const mty = m.a[0].checked ? 'a' : 'cc';
 
             m[mty][0].checked = groupChecked;
             if (mty == 'a')
@@ -604,23 +604,21 @@
     // Update maintainer checkbox states according to bug info
     function syncMaintainerStatesToBug()
     {
-        var i;
-
         // get the assignee
-        var assignReset = document.getElementById('set_default_assignee');
-        var assignInput = document.getElementById('assigned_to');
-        var assignee;
+        const assignReset = document.getElementById('set_default_assignee');
+        const assignInput = document.getElementById('assigned_to');
+        let assignee;
         if (assignReset === null || !assignReset.checked)
             assignee = assignInput.value.trim();
 
         // get all CC-es into completeCCList
-        var newCCInput = getNewCCInput();
-        var completeCCList = parseCCList(newCCInput.value);
-        var unCCBox = document.getElementById('removecc');
+        const newCCInput = getNewCCInput();
+        const completeCCList = parseCCList(newCCInput.value);
+        const unCCBox = document.getElementById('removecc');
         if (unCCBox !== null)
         {
-            var unCCList = document.querySelectorAll('#cc option');
-            for (i = 0; i < unCCList.length; ++i)
+            const unCCList = document.querySelectorAll('#cc option');
+            for (let i = 0; i < unCCList.length; ++i)
             {
                 if (!(unCCList[i].selected && unCCBox.checked))
                     completeCCList.push(unCCList[i].value);
@@ -628,10 +626,10 @@
         }
 
         // update maintainer states
-        for (var m in maintElems)
+        for (const m in maintElems)
         {
-            var foundInCC = false;
-            for (i = 0; i < completeCCList.length; ++i)
+            let foundInCC = false;
+            for (let i = 0; i < completeCCList.length; ++i)
             {
                 if (completeCCList[i] == m)
                     foundInCC = true;
@@ -646,7 +644,7 @@
     // return the text of the first child element named tag, or null
     function childText(elem, tag)
     {
-        for (var i = 0; i < elem.children.length; ++i)
+        for (let i = 0; i < elem.children.length; ++i)
         {
             if (elem.children[i].tagName == tag)
                 return elem.children[i].textContent.trim();
@@ -672,26 +670,26 @@
     {
         if (doc === null || doc.documentElement.tagName != 'pkgmetadata')
             return null;
-        var pkgmetadata = doc.documentElement;
+        const pkgmetadata = doc.documentElement;
 
-        var results = [];
-        var upstreamCCs = [];
-        var straightToStable = [];
-        for (var i = 0; i < pkgmetadata.children.length; ++i) {
-            var child = pkgmetadata.children[i];
+        const results = [];
+        const upstreamCCs = [];
+        const straightToStable = [];
+        for (let i = 0; i < pkgmetadata.children.length; ++i) {
+            const child = pkgmetadata.children[i];
             if (child.tagName == 'maintainer')
                 results.push(parseMaintainer(child));
             else if (child.tagName == 'upstream')
             {
-                for (var j = 0; j < child.children.length; ++j)
+                for (let j = 0; j < child.children.length; ++j)
                 {
-                    var um = child.children[j];
+                    const um = child.children[j];
                     if (um.tagName != 'maintainer' ||
                         um.getAttribute('cc-on-bugs') != 'yes')
                     {
                         continue;
                     }
-                    var umdata = parseMaintainer(um);
+                    const umdata = parseMaintainer(um);
                     // GLEP 68 requires <email/>, but this
                     // is remote data: skip invalid entries
                     if (umdata.email === null)
@@ -731,8 +729,8 @@
             return;
         }
 
-        var gen = generation;
-        var xmlhttp = new XMLHttpRequest();
+        const gen = generation;
+        const xmlhttp = new XMLHttpRequest();
         xmlhttp.onreadystatechange = function() {
             if (xmlhttp.readyState != 4)
                 return;
@@ -766,13 +764,13 @@
     // trigger asynchronous maintainer list update
     function updatePackages()
     {
-        var topbox = document.getElementById('bug-assign-table');
+        const topbox = document.getElementById('bug-assign-table');
         packageList = getPackageNames();
 
         // show a status row; the old rows stay usable until the redraw
         if (!topbox.querySelector('.bug-assign-status'))
         {
-            var statusCell = topbox.insertRow(0).insertCell();
+            const statusCell = topbox.insertRow(0).insertCell();
             statusCell.className = 'bug-assign-status';
             statusCell.colSpan = 3;
             statusCell.textContent = 'Update in progress...';
@@ -783,7 +781,7 @@
         upstreamMaintainers = {};
         straightToStablePkgs = {};
 
-        for (var i in packageList)
+        for (const i in packageList)
             fetchMaintainersForPackage(packageList[i]);
         // add the entry for special addresses
         addSpecialAddresses();
