@@ -211,6 +211,7 @@
 
         // reset
         maintElems = {};
+        maintGroups = {};
 
         // use the original package list to preserve order
         for (var i = 0; i < packageList.length; ++i)
